@@ -43,7 +43,8 @@ xbps-install -y \
     expat-devel fontconfig-devel freetype-devel lcms2-devel \
     libepoxy-devel libdrm-devel libglvnd-devel wayland-devel \
     zlib-devel libseccomp-devel \
-    gstreamer1-devel gst-plugins-base1-devel enchant2-devel \
+    gstreamer1-devel gst-plugins-base1-devel gst-plugins-bad1-devel \
+    enchant2-devel \
     woff2-devel \
     bubblewrap xdg-dbus-proxy gst-plugins-good1 hyphen \
     findutils file curl tar xz zstd > /dev/null
