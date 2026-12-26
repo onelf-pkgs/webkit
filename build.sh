@@ -76,9 +76,18 @@ fetch() {
 source=$(fetch webkit)
 
 work=$PWD/build/work
-jobs=${JOBS:-$(nproc)}
 
-rm -rf "$work"
+# WebKit's unified-source translation units want several gigabytes of
+# compiler memory each; cap the default so a many-core machine does not
+# run out of RAM. JOBS overrides it.
+cpus=$(nproc)
+[ "$cpus" -gt 6 ] && cpus=6
+jobs=${JOBS:-$cpus}
+
+# The compile tree survives reruns so an interrupted build resumes;
+# only the extracted source and the install outputs are refreshed.
+mkdir -p "$work"
+rm -rf "$work/src" "$work/prefix" "$work/tree"
 mkdir -p "$work/src"
 tar -xJf "$source" -C "$work/src" --strip-components=1
 cd "$work/src"
