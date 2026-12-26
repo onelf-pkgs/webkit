@@ -1,0 +1,29 @@
+# WebKitGTK for onelf packages: the web engine and everything it needs,
+# as a shared set a package pins under [sysroot.sets.webkit] and fetches
+# at launch, the way the gtk3 set works.
+#
+# The set holds libwebkit2gtk-4.1 and libjavascriptcoregtk-4.1, the
+# WebKitWebProcess/WebKitNetworkProcess helpers and the injected bundle
+# under lib/webkit2gtk-4.1/, and the closure of libraries they need
+# apart from glibc. Applications dlopen libwebkit2gtk-4.1.so.0 for
+# HTML rendering, printing and snapshots; the set is only fetched by
+# entrypoints that select it.
+#
+# It is built from the upstream tarball with the feature cuts the
+# pkgforge-dev Arch packaging applies to webkit2gtk-4.1-mini, plus the
+# patches that make WEBKIT_EXEC_PATH and WEBKIT_INJECTED_BUNDLE_PATH
+# work without a developer-mode build, so the helpers run from wherever
+# the set is mounted. The FTL JIT tier stays out; the B3 JIT stays in.
+#
+# The control repository, onelf-pkgs/.github, bumps the sources here
+# when upstream releases and resets `release` to 1. Raise `release` by
+# hand when the recipe changes and the sources do not. Releases are
+# tagged v<webkit version>-<release>.
+name = "webkit"
+release = 1
+arches = ["x86_64", "aarch64"]
+
+[sources.webkit]
+version = "2.54.6"
+url = "https://webkitgtk.org/releases/webkitgtk-{version}.tar.xz"
+sha256 = "805aa90870a94c22832cf2630acb92af3e9ef7fc8992bc70134c443483d1ca1b"
