@@ -139,7 +139,7 @@ cmake -S . -B "$work/build" -G Ninja \
     -DUSE_LIBHYPHEN=OFF
 
 cmake --build "$work/build" --parallel "$jobs"
-cmake --install "$work/build" --quiet
+cmake --install "$work/build"
 
 # The set tree: the install prefix flattened, /usr to the root like
 # every other set. pkgconfig, cmake and static archives are build
