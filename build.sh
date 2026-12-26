@@ -141,14 +141,19 @@ cmake -S . -B "$work/build" -G Ninja \
 cmake --build "$work/build" --parallel "$jobs"
 cmake --install "$work/build"
 
-# The set tree: the install prefix flattened, /usr to the root like
-# every other set. pkgconfig, cmake and static archives are build
-# leftovers no launch reads.
+# The set tree: the install prefix flattened to its root, like every
+# other set. CMAKE_INSTALL_PREFIX is the tree's root already, so lib/
+# and share/ land where the set expects them. pkgconfig, cmake data,
+# static archives, headers and the WebKitGTK .mo translations are
+# build leftovers no launch reads.
 tree=$work/tree
 rm -rf "$tree"
 mkdir -p "$tree/lib" "$tree/share"
-cp -a "$work/prefix/usr/lib/." "$tree/lib/"
-[ -d "$work/prefix/usr/share" ] && cp -a "$work/prefix/usr/share/." "$tree/share/"
+cp -a "$work/prefix/lib/." "$tree/lib/"
+if [ -d "$work/prefix/share" ]; then
+    cp -a "$work/prefix/share/." "$tree/share/"
+    rm -rf "$tree/share/locale"
+fi
 find "$tree" \( -name '*.pc' -o -name '*.a' -o -name '*.la' -o -name '*.cmake' -o -name 'pkgconfig' -o -name 'cmake' \) -exec rm -rf {} + 2>/dev/null || :
 
 # libsoup reaches TLS through GLib's TLS modules, which are dlopened
