@@ -16,7 +16,10 @@ for path in \
     "lib/libwebkit2gtk-4.1.so.0" \
     "lib/libjavascriptcoregtk-4.1.so.0" \
     "lib/webkit2gtk-4.1/WebKitWebProcess" \
-    "lib/webkit2gtk-4.1/WebKitNetworkProcess"
+    "lib/webkit2gtk-4.1/WebKitNetworkProcess" \
+    "lib/gio/modules/libgiognutls.so" \
+    "lib/gtk-3.0/3.0.0/printbackends/libprintbackend-file.so" \
+    "share/icu/icudt"
 do
     case $list in
     *"$path"*) : ;;
@@ -36,3 +39,25 @@ case $list in
     exit 1
     ;;
 esac
+
+# The runtime joins each module path in a cache onto the cache's own
+# directory, so every path must be relative and name a module the set
+# carries from there.
+extract=$(mktemp -d)
+trap 'rm -rf "$extract"' EXIT
+onelf extract "$packed" -o "$extract" > /dev/null
+for cache in "$extract"/lib/gdk-pixbuf-2.0/*/loaders.cache "$extract"/lib/gtk-3.0/*/immodules.cache; do
+    modules=$(sed -n 's/^"\([^"]*\.so\)"[[:space:]]*$/\1/p' "$cache")
+    if [ -z "$modules" ]; then
+        echo "${cache#"$extract"/} names no modules" >&2
+        exit 1
+    fi
+    for module in $modules; do
+        if [ ! -f "$(dirname "$cache")/$module" ]; then
+            echo "${cache#"$extract"/} names $module, which is not beside it" >&2
+            exit 1
+        fi
+    done
+done
+
+echo "webkit-$arch: verify, contents and caches ok"
