@@ -16,6 +16,9 @@ snapshots; only entrypoints that select the set ever download it.
   injected bundle under `lib/webkit2gtk-4.1/`;
 - the GIO TLS modules (`libgiognutls`, `libgiolibproxy`,
   `libgiognomeproxy`) libsoup loads for HTTPS;
+- GTK's print backends and input methods and the gdk-pixbuf loaders,
+  with caches that name them relative to themselves;
+- the ICU data files, under `share/icu`;
 - the closure of every library they need apart from glibc.
 
 The build is the upstream tarball with the feature cuts
@@ -29,8 +32,9 @@ instead of the compiled-in `/usr/lib` path.
 
 A package using the set needs a runtime rule that points
 `WEBKIT_EXEC_PATH` and `WEBKIT_INJECTED_BUNDLE_PATH` at the set's
-helper and injected-bundle directories; the rule travels with the
-package recipe (`[bundle] rules`), not with this repository.
+helper and injected-bundle directories, and `ICU_DATA` at its
+`share/icu`. The rule travels with the package recipe
+(`[bundle] rules`), not with this repository.
 
 WebKitGTK's Bubblewrap sandbox is not usable inside a set — the
 sandboxed process could not find `bwrap` — so launches disable it with

@@ -193,6 +193,10 @@ close() {
             "$loader" --library-path "$1/lib:/usr/lib" --list "$object" > "$work/list" 2>/dev/null || continue
             awk '$2 == "=>" && $3 ~ /^\// { print $1, $3 }' "$work/list" > "$work/needs"
             while read -r soname path; do
+                # An executable lists its loader by path, not by soname.
+                case $soname in
+                */*) continue ;;
+                esac
                 if is_glibc "$soname" || [ -e "$1/lib/$soname" ]; then
                     continue
                 fi
@@ -204,6 +208,47 @@ close() {
     done
 }
 
+close "$tree"
+
+# GTK and gdk-pixbuf reach their loaders, input-method modules, print
+# backends and the ICU data package through dlopen and compiled-in
+# paths, so the dependency walk above never saw them. Carry the module
+# trees with their caches; the caches name absolute /usr/lib paths
+# that would resolve to the host's incompatible modules again, so
+# rewrite them cache-relative. onelf-rt absolutises relative module
+# paths against the set at launch through GDK_PIXBUF_MODULE_FILE and
+# GTK_IM_MODULE_FILE.
+for base in gdk-pixbuf-2.0 gtk-3.0; do
+    src=$(ls -d /usr/lib/$base/*/ 2>/dev/null | head -n 1)
+    [ -n "$src" ] || continue
+    mkdir -p "$tree/lib/$base"
+    cp -a "$src" "$tree/lib/$base/"
+done
+for cache in "$tree"/lib/gdk-pixbuf-2.0/*/loaders.cache; do
+    [ -e "$cache" ] || continue
+    sed -i 's|"/[^"]*/\([^"]*\.so\)"|"loaders/\1"|g' "$cache"
+done
+for cache in "$tree"/lib/gtk-3.0/*/immodules.cache; do
+    [ -e "$cache" ] || continue
+    sed -i 's|"/[^"]*/\([^"]*\.so\)"|"immodules/\1"|g' "$cache"
+done
+
+# WebKit's ICU is the stub-data build: the real tables live in the
+# icudt*.dat package, found through ICU_DATA. Carry the data file whose
+# version matches each bundled libicudata and let the runtime rule name
+# the directory, since the compiled-in /usr/share/icu path is the host's.
+for datalib in "$tree"/lib/libicudata.so.*; do
+    [ -e "$datalib" ] || continue
+    version=${datalib##*libicudata.so.}
+    version=${version%%.*}
+    dat=$(ls /usr/share/icu/*/icudt${version}*.dat 2>/dev/null | head -n 1)
+    [ -n "$dat" ] || continue
+    mkdir -p "$tree/share/icu"
+    cp "$dat" "$tree/share/icu/"
+done
+
+# The loaders the walks above just added can name libraries nothing
+# else reaches (librsvg for the SVG pixbuf loader, libwmf for io-wmf).
 close "$tree"
 
 find "$tree/lib" -name '*.so*' -type f -exec strip --strip-unneeded {} +
