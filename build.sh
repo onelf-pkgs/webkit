@@ -75,7 +75,8 @@ fetch() {
 
 source=$(fetch webkit)
 
-work=$PWD/build/work
+root=$PWD
+work=$root/build/work
 
 # WebKit's unified-source translation units want several gigabytes of
 # compiler memory each; cap the default so a many-core machine does not
@@ -140,6 +141,7 @@ cmake -S . -B "$work/build" -G Ninja \
 
 cmake --build "$work/build" --parallel "$jobs"
 cmake --install "$work/build"
+cd "$root"
 
 # The set tree: the install prefix flattened to its root, like every
 # other set. CMAKE_INSTALL_PREFIX is the tree's root already, so lib/
