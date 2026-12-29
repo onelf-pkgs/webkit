@@ -7,9 +7,9 @@
 # The set is a tree as `onelf sysroot pack-set` takes it: lib/ with
 # libwebkit2gtk-4.1, libjavascriptcoregtk-4.1, the WebKit helper
 # executables and injected bundle under lib/webkit2gtk-4.1/, and every
-# library they need apart from glibc, plus the GIO TLS modules libsoup
-# loads. Each .onelf is that tree packed, with its BLAKE3 in a .blake3
-# beside it.
+# library they need apart from glibc and GL, plus the GIO TLS modules
+# libsoup loads. Each .onelf is that tree packed, with its BLAKE3 in a
+# .blake3 beside it.
 #
 # Usage: build.sh
 #
@@ -94,7 +94,7 @@ tar -xJf "$source" -C "$work/src" --strip-components=1
 cd "$work/src"
 
 # The cuts pkgforge-dev's webkit2gtk-4.1-mini applies to the Arch
-# package: no FTL JIT tier (B3 stays, so JavaScript still JITs), no
+# package: no FTL JIT tier (JavaScript still JITs through DFG), no
 # WebGL, WebDriver, minibrowser, speech or developer features. WebRTC
 # is off too: it is the only consumer of the GStreamer bad plugins and
 # friends, and an export helper does not need it.
@@ -114,8 +114,19 @@ sed -i 's|^#if !PLATFORM(PLAYSTATION) && ENABLE(JIT)$|#if !PLATFORM(PLAYSTATION)
     Source/JavaScriptCore/wasm/WasmAddressType.h \
     Source/JavaScriptCore/wasm/WasmAddressType.cpp
 
-# JITted code crashes under CET, and the size cuts match the rest of
-# the org's packages.
+# With Clang each helper gets a prefix header of its own, and two of them
+# lean on includes that only a WebRTC build brings in.
+sed -i '/#include "GPUConnectionToWebProcess.h"/i #include <WebCore/VideoFrame.h>' \
+    Source/WebKit/WebKitGPUProcessPrefix.h
+sed -i '/#include "NetworkConnectionToWebProcessMessages.h"/i \
+#include <WebCore/BlobPart.h>\
+#include <WebCore/CaptureDeviceWithCapabilities.h>\
+#include <WebCore/ResourceLoadStatistics.h>' \
+    Source/WebKit/WebKitWebProcessPrefix.h
+
+# Upstream prefers Clang, and its output is smaller. JITted code crashes
+# under CET, and the size cuts match the rest of the org's packages.
+export CC=clang CXX=clang++
 export CFLAGS="-fcf-protection=none -fno-exceptions -fno-asynchronous-unwind-tables"
 export CXXFLAGS="$CFLAGS"
 export LDFLAGS="-fuse-ld=lld"
@@ -186,6 +197,20 @@ is_glibc() {
 set -- /usr/lib/ld-linux-*.so.*
 loader=$1
 
+# GL comes from the host or from the GL build a package pins. A set that
+# carries any of it passes for a GL stack, and the runtime then never
+# fetches that build. libgbm and libdrm do not count as one and stay,
+# since WebKit links them and a host may lack them.
+is_gl() {
+    case $1 in
+    libGL.so.* | libGLX.so.* | libEGL.so.* | libGLdispatch.so.* | libOpenGL.so.* | \
+        libGLESv*.so.*)
+        return 0
+        ;;
+    esac
+    return 1
+}
+
 # close <tree>: copy into <tree>/lib every library its objects need.
 close() {
     while :; do
@@ -199,7 +224,7 @@ close() {
                 case $soname in
                 */*) continue ;;
                 esac
-                if is_glibc "$soname" || [ -e "$1/lib/$soname" ]; then
+                if is_glibc "$soname" || is_gl "$soname" || [ -e "$1/lib/$soname" ]; then
                     continue
                 fi
                 cp -L "$path" "$1/lib/$soname"
@@ -236,18 +261,14 @@ for cache in "$tree"/lib/gtk-3.0/*/immodules.cache; do
 done
 
 # WebKit's ICU is the stub-data build: the real tables live in the
-# icudt*.dat package, found through ICU_DATA. Carry the data file whose
-# version matches each bundled libicudata and let the runtime rule name
-# the directory, since the compiled-in /usr/share/icu path is the host's.
-for datalib in "$tree"/lib/libicudata.so.*; do
-    [ -e "$datalib" ] || continue
-    version=${datalib##*libicudata.so.}
-    version=${version%%.*}
-    dat=$(ls /usr/share/icu/*/icudt${version}*.dat 2>/dev/null | head -n 1)
-    [ -n "$dat" ] || continue
-    mkdir -p "$tree/share/icu"
-    cp "$dat" "$tree/share/icu/"
-done
+# icudt*.dat package, found through ICU_DATA. Carry the one WebKit links
+# and let the runtime rule name the directory, since the compiled-in
+# /usr/share/icu path is the host's. Void may link libxml2 and harfbuzz
+# to an older ICU, but what they take from it needs no data file.
+icu=$(readelf -d "$tree/lib/libjavascriptcoregtk-4.1.so.0" |
+    sed -n 's/.*\[libicuuc\.so\.\([0-9]*\)\].*/\1/p')
+mkdir -p "$tree/share/icu"
+cp /usr/share/icu/"$icu".*/icudt"$icu"*.dat "$tree/share/icu/"
 
 # The loaders the walks above just added can name libraries nothing
 # else reaches (librsvg for the SVG pixbuf loader, libwmf for io-wmf).

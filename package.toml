@@ -5,7 +5,7 @@
 # The set holds libwebkit2gtk-4.1 and libjavascriptcoregtk-4.1, the
 # WebKitWebProcess/WebKitNetworkProcess helpers and the injected bundle
 # under lib/webkit2gtk-4.1/, and the closure of libraries they need
-# apart from glibc. Applications dlopen libwebkit2gtk-4.1.so.0 for
+# apart from glibc and GL. Applications dlopen libwebkit2gtk-4.1.so.0 for
 # HTML rendering, printing and snapshots; the set is only fetched by
 # entrypoints that select it.
 #
@@ -13,14 +13,14 @@
 # pkgforge-dev Arch packaging applies to webkit2gtk-4.1-mini, plus the
 # patches that make WEBKIT_EXEC_PATH and WEBKIT_INJECTED_BUNDLE_PATH
 # work without a developer-mode build, so the helpers run from wherever
-# the set is mounted. The FTL JIT tier stays out; the B3 JIT stays in.
+# the set is mounted. The FTL JIT tier stays out.
 #
 # The control repository, onelf-pkgs/.github, bumps the sources here
 # when upstream releases and resets `release` to 1. Raise `release` by
 # hand when the recipe changes and the sources do not. Releases are
 # tagged v<webkit version>-<release>.
 name = "webkit"
-release = 1
+release = 2
 arches = ["x86_64", "aarch64"]
 
 [sources.webkit]

@@ -30,6 +30,15 @@ do
     esac
 done
 
+# A GL library in the set keeps the runtime from fetching the GL build a
+# package pins, which leaves a host without drivers with no Vulkan.
+case $list in
+*lib/libGL.so* | *lib/libEGL.so* | *lib/libGLESv2.so* | *lib/libvulkan.so*)
+    echo "the set carries a GL library, which belongs to the host" >&2
+    exit 1
+    ;;
+esac
+
 # The injected bundle is what the WebProcess loads; its exact directory
 # is whatever the install laid out, so look for the file by name.
 case $list in

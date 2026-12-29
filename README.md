@@ -18,13 +18,14 @@ snapshots; only entrypoints that select the set ever download it.
   `libgiognomeproxy`) libsoup loads for HTTPS;
 - GTK's print backends and input methods and the gdk-pixbuf loaders,
   with caches that name them relative to themselves;
-- the ICU data files, under `share/icu`;
-- the closure of every library they need apart from glibc.
+- the data file of the ICU that WebKit links, under `share/icu`;
+- the closure of every library they need apart from glibc and GL,
+  which comes from the host or from the GL build a package pins.
 
 The build is the upstream tarball with the feature cuts
 [pkgforge-dev's `webkit2gtk-4.1-mini`](https://github.com/pkgforge-dev/archlinux-pkgs-debloated/blob/main/webkit2gtk-4.1-mini.sh)
-applies to the Arch package: no FTL JIT tier (the B3 JIT stays, so
-JavaScript still JITs), no WebGL, WebDriver, minibrowser, speech,
+applies to the Arch package: no FTL JIT tier (the baseline and DFG tiers
+stay, so JavaScript still JITs), no WebGL, WebDriver, minibrowser, speech,
 WebRTC, documentation or introspection data. Two patches make
 `WEBKIT_EXEC_PATH` and `WEBKIT_INJECTED_BUNDLE_PATH` work in a release
 build, so the WebKit helpers run from wherever the set is mounted
